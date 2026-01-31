@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Menu Coffee Góc Phố</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8f9fa; font-family: sans-serif; }
+        .card { border-radius: 15px; transition: 0.2s; }
+        .card:active { transform: scale(0.98); }
+        /* Màu nút thêm */
+        .btn-add { background-color: #6F4E37; color: white; border: none; font-weight: 600; }
+        /* Màu giá tiền */
+        .price-tag { color: #B22222; font-weight: bold; font-size: 1.1rem; }
+    </style>
+</head>
+<body>
+
+    <div class="container mt-4 pb-5">
+        <h3 class="text-center fw-bold mb-4" style="color: #4B2C20;">MENU COFFEE GÓC PHỐ</h3>
+
+        <div class="card p-3 mb-4 shadow-sm border-warning">
+            <h5 class="fw-bold text-primary">📍 Thông tin giao hàng</h5>
+            
+            <div class="mb-2">
+                <label class="form-label fw-bold small">Khu vực:</label>
+                <select id="delivery-location" class="form-select">
+                    <option value="">-- Chọn nơi bạn đang ở --</option>
+                    <option value="KCN Đại Đăng">KCN Đại Đăng</option>
+                    <option value="KCN Sóng Thần 3">KCN Sóng Thần 3</option>
+                    <option value="KCN Kim Huy">KCN Kim Huy</option>
+                    <option value="Mang về">Đến quán mang về</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="form-label fw-bold small">Chi tiết / Ghi chú:</label>
+                <input id="customer-note" type="text" class="form-control" placeholder="Ví dụ: Cổng A, Xưởng 2, ít đường...">
+            </div>
+        </div>
+        
+        <div id="menu-display" class="row g-3"></div>
+    </div>
+
+    <div id="cart-summary" class="fixed-bottom bg-white p-3 shadow-lg border-top" style="display: none;">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <span class="text-muted">Tổng cộng:</span>
+                <h4 class="mb-0 text-danger fw-bold" id="total-price">0đ</h4>
+            </div>
+            <button class="btn btn-primary btn-lg rounded-pill" onclick="sendToZalo()">
+                Đặt hàng qua Zalo
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // DỮ LIỆU CỦA BẠN (Đã chuẩn)
+        const menuData = [
+            { id: 1, name: "Cà Phê Đen", price: 12000, category: "Cà Phê" },
+            { id: 2, name: "Cà Phê Sữa", price: 15000, category: "Cà Phê" },
+            { id: 3, name: "Bạc Xỉu", price: 18000, category: "Cà Phê" },
+            { id: 8, name: "Sinh Tố Mãng Cầu", price: 25000, category: "Sinh Tố" },
+            { id: 9, name: "Sinh Tố Dâu", price: 25000, category: "Sinh Tố" },
+            { id: 10, name: "Soda Blues", price: 20000, category: "Soda" },
+            { id: 11, name: "Soda Bạc Hà", price: 20000, category: "Soda" },
+            { id: 12, name: "Trà Ô Long", price: 16000, category: "Nước Ngọt" },
+            { id: 13, name: "Cà Phê Sữa Kem Tươi", price: 30000, category: "Cà Phê" },
+            { id: 14, name: "Chanh Tuyết", price: 30000, category: "Cà Phê" },
+            { id: 15, name: "Tắc Tuyết Nhiệt Đới", price: 30000, category: "Cà Phê" },
+            { id: 16, name: "Sinh Tố Sampoche", price: 25000, category: "Sinh Tố" },
+            { id: 17, name: "Youart Hũ", price: 10000, category: "Youart" },
+            { id: 18, name: "Bò Húc", price: 18000, category: "Nước Ngọt" },
+            { id: 19, name: "7up", price: 16000, category: "Nước Ngọt" }
+        ];
+
+        const display = document.getElementById('menu-display');
+
+        // Hàm hiển thị
+        function renderMenu() {
+            let html = '';
+            menuData.forEach(item => {
+                html += `
+                    <div class="col-6 col-md-4">
+                        <div class="card p-2 shadow-sm h-100">
+                            <div class="card-body p-2 d-flex flex-column">
+                                <h6 class="card-title mb-1 text-truncate">${item.name}</h6>
+                                <p class="price-tag mb-2">${item.price.toLocaleString()}đ</p>
+                                <button class="btn btn-add btn-sm w-100 mt-auto" onclick="addToCart(${item.id})">+ Thêm</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            display.innerHTML = html;
+        }
+
+        renderMenu();
+
+        // GIỎ HÀNG LOGIC
+        let cart = [];
+
+        function addToCart(id) {
+            const product = menuData.find(item => item.id === id);
+            cart.push(product);
+            
+            // Thông báo ngắn gọn thay vì alert làm phiền
+            console.log("Đã thêm:", product.name);
+            
+            // Gọi hàm tính tiền (Sẽ viết ở bước tới)
+            updateTotal(); 
+        }
+
+        // Hàm cập nhật tổng tiền (Demo trước)
+        function updateTotal() {
+            let total = 0;
+            cart.forEach(item => total += item.price);
+            
+            // Hiển thị thanh thanh toán
+            document.getElementById('cart-summary').style.display = 'block';
+            document.getElementById('total-price').innerText = total.toLocaleString() + 'đ';
+        }
+        
+            // Hàm xử lý khi bấm nút "Đặt hàng qua Zalo"
+            function sendToZalo() {
+            // 1. Kiểm tra giỏ hàng
+            if (cart.length === 0) {
+                alert("Bạn chưa chọn món nào cả!");
+                return;
+            }
+
+            // 2. Lấy thông tin địa chỉ và ghi chú khách vừa nhập
+            // .value nghĩa là lấy cái giá trị đang được chọn/viết trong ô đó
+            const location = document.getElementById('delivery-location').value;
+            const note = document.getElementById('customer-note').value;
+
+            // Bắt buộc khách phải chọn khu vực mới cho đặt
+            if (location === "") {
+                alert("Vui lòng chọn Khu vực giao hàng ở đầu trang!");
+                // Tự động cuộn trang lên đầu để khách thấy
+                document.getElementById('delivery-location').focus(); 
+                return;
+            }
+
+            // 3. Soạn tin nhắn
+            let total = 0;
+            let message = "DẠ CHO EM ĐẶT MÓN:\n"; 
+
+            cart.forEach(item => {
+                message += `- ${item.name}: ${item.price.toLocaleString()}đ\n`;
+                total += item.price;
+            });
+
+            message += `----------------\n`;
+            message += `Tổng tiền: ${total.toLocaleString()}đ\n`;
+            
+            // Thêm địa chỉ vào tin nhắn
+            message += `📍 Nơi giao: ${location}\n`;
+            if (note !== "") {
+                message += `📝 Ghi chú: ${note}\n`;
+            }
+            
+            console.log(message); // Kiểm tra thử
+
+            // 4. Gửi qua Zalo
+            const sdtQuan = "0378541649"; // Số điện thoại nhận đơn
+            const encodedMessage = encodeURIComponent(message); // Mã hóa ký tự đặc biệt để không bị lỗi link
+            window.location.href = `https://zalo.me/${sdtQuan}?text=${encodedMessage}`;
+        }
+    </script>
+</body>
+</html>
